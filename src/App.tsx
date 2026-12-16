@@ -2,6 +2,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useState } from 'react';
 import { BrandMark } from './components/BrandMark';
 import { CardPreview } from './components/CardPreview';
+import { CornerChips } from './components/CornerChips';
 import { PaymentForm } from './components/PaymentForm';
 import { StatusScreen } from './components/StatusScreen';
 import { TransactionHistory } from './components/TransactionHistory';
@@ -14,17 +15,26 @@ export default function App() {
   const status = usePaymentStore((state) => state.status);
   const attempt = usePaymentStore((state) => state.attempt);
   const { submitPayment, retryPayment, startOver } = usePayment();
-  const form = usePaymentForm({ onSubmit: submitPayment });
   const [focusForm, setFocusForm] = useState(false);
+  const [cardFlipped, setCardFlipped] = useState(false);
+
+  const form = usePaymentForm({
+    onSubmit: (values) => {
+      setCardFlipped(false);
+      submitPayment(values);
+    },
+  });
 
   const handleStartOver = () => {
     form.reset();
     setFocusForm(true);
+    setCardFlipped(false);
     startOver();
   };
 
   const handleEditDetails = () => {
     setFocusForm(true);
+    setCardFlipped(false);
     startOver();
   };
 
@@ -38,6 +48,12 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="page">
+        <div className="ambient-orbs" aria-hidden="true">
+          <span className="orb orb--indigo" />
+          <span className="orb orb--gold" />
+          <span className="orb orb--cyan" />
+        </div>
+
         <motion.header
           className="site-header"
           initial={{ opacity: 0, y: -10 }}
@@ -60,24 +76,34 @@ export default function App() {
               values={form.values}
               cardType={form.cardType}
               isProcessing={status === 'processing'}
+              flipped={cardFlipped}
+              onFlip={() => setCardFlipped((flipped) => !flipped)}
             />
           </div>
 
-          <section className="checkout__stage" aria-label="Payment">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={stageKey} className="stage-shell" {...stageTransition}>
-                {status === 'idle' ? (
-                  <PaymentForm form={form} autoFocusFirstField={focusForm} />
-                ) : (
-                  <StatusScreen
-                    onRetry={retryPayment}
-                    onEditDetails={handleEditDetails}
-                    onStartOver={handleStartOver}
-                  />
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </section>
+          <div className="checkout__stage-wrap">
+            <CornerChips />
+            <section className="checkout__stage" aria-label="Payment">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={stageKey} className="stage-shell" {...stageTransition}>
+                  {status === 'idle' ? (
+                    <PaymentForm
+                      form={form}
+                      autoFocusFirstField={focusForm}
+                      onCvvFocus={() => setCardFlipped(true)}
+                      onCvvBlur={() => setCardFlipped(false)}
+                    />
+                  ) : (
+                    <StatusScreen
+                      onRetry={retryPayment}
+                      onEditDetails={handleEditDetails}
+                      onStartOver={handleStartOver}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </section>
+          </div>
 
           <div className="checkout__history">
             <TransactionHistory />
@@ -85,7 +111,7 @@ export default function App() {
         </main>
 
         <footer className="site-footer">
-          <p>Paylane – a simulated payment gateway. No real money moves.</p>
+          <p>diyaa – a simulated payment gateway. No real money moves.</p>
           <p>React · TypeScript · Zustand · Motion</p>
         </footer>
       </div>

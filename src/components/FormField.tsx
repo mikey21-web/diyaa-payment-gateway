@@ -10,13 +10,16 @@ interface FormFieldProps {
   value: string;
   onChange: (value: string) => void;
   onBlur: () => void;
+  onFocus?: () => void;
   error?: string;
   hint?: string;
   placeholder?: string;
   autoComplete?: InputHTMLAttributes<HTMLInputElement>['autoComplete'];
   inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode'];
   autoFocus?: boolean;
-  /** Rendered before the input (e.g. a currency symbol). */
+  /** Leading icon inside the control. */
+  icon?: ReactNode;
+  /** Rendered before the input text (e.g. a currency symbol). */
   prefix?: ReactNode;
   /** Rendered after the input (e.g. the card-network badge). */
   trailing?: ReactNode;
@@ -32,12 +35,14 @@ export function FormField({
   value,
   onChange,
   onBlur,
+  onFocus,
   error,
   hint,
   placeholder,
   autoComplete,
   inputMode,
   autoFocus,
+  icon,
   prefix,
   trailing,
 }: FormFieldProps) {
@@ -61,6 +66,11 @@ export function FormField({
       </div>
 
       <div className={`field__control${error ? ' field__control--error' : ''}`}>
+        {icon && (
+          <span className="field__icon" aria-hidden="true">
+            {icon}
+          </span>
+        )}
         {prefix && (
           <span className="field__prefix" aria-hidden="true">
             {prefix}
@@ -72,6 +82,7 @@ export function FormField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
+          onFocus={onFocus}
           placeholder={placeholder}
           autoComplete={autoComplete}
           inputMode={inputMode}

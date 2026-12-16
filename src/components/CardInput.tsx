@@ -1,3 +1,4 @@
+import { CreditCard } from 'lucide-react';
 import type { CardType } from '../types';
 import { formatCardNumber } from '../utils/card';
 import { CardTypeBadge } from './CardTypeBadge';
@@ -27,6 +28,7 @@ export function CardInput({ value, cardType, error, onChange, onBlur }: CardInpu
       placeholder="4242 4242 4242 4242"
       inputMode="numeric"
       autoComplete="cc-number"
+      icon={<CreditCard size={15} />}
       trailing={<CardTypeBadge type={cardType} />}
     />
   );

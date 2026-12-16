@@ -1,130 +1,159 @@
-import {
-  AnimatePresence,
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from 'motion/react';
-import type { PointerEvent } from 'react';
+import { RotateCw, ShieldCheck, Wifi, Zap } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { CardType, PaymentFormValues } from '../types';
 import { getCardConfig, maskedCardNumber } from '../utils/card';
 import { springs } from '../utils/motion';
 
+/**
+ * Chamfered card geometry from the provided glass checkout design,
+ * normalised to a bounding-box clip path so it scales with the card.
+ */
+const CARD_FRONT_CLIP =
+  'M 0.1 0 L 0.9444 0 A 0.0556 0.0909 0 0 1 1 0.0909 L 1 0.8364 Q 1 0.85 0.9942 0.8595 L 0.9142 0.9905 Q 0.9083 1 0.9 1 L 0.0556 1 A 0.0556 0.0909 0 0 1 0 0.9091 L 0 0.1636 Q 0 0.15 0.0058 0.1405 L 0.0858 0.0095 Q 0.0917 0 0.1 0 Z';
+
+const CARD_BACK_CLIP =
+  'M 0.0556 0 L 0.9 0 Q 0.9083 0 0.9142 0.0095 L 0.9942 0.1405 Q 1 0.15 1 0.1636 L 1 0.9091 A 0.0556 0.0909 0 0 1 0.9444 1 L 0.1 1 Q 0.0917 1 0.0858 0.9905 L 0.0058 0.8595 Q 0 0.85 0 0.8364 L 0 0.0909 A 0.0556 0.0909 0 0 1 0.0556 0 Z';
+
+const CARD_FRONT_BORDER =
+  'M 36 0 L 340 0 A 20 20 0 0 1 360 20 L 360 184 Q 360 187 357.9 189.1 L 329.1 217.9 Q 327 220 324 220 L 20 220 A 20 20 0 0 1 0 200 L 0 36 Q 0 33 2.1 30.9 L 30.9 2.1 Q 33 0 36 0 Z';
+
+const CARD_BACK_BORDER =
+  'M 20 0 L 324 0 Q 327 0 329.1 2.1 L 357.9 30.9 Q 360 33 360 36 L 360 200 A 20 20 0 0 1 340 220 L 36 220 Q 33 220 30.9 217.9 L 2.1 189.1 Q 0 187 0 184 L 0 20 A 20 20 0 0 1 20 0 Z';
+
 interface CardPreviewProps {
   values: PaymentFormValues;
   cardType: CardType;
-  /** Adds the live authorising sweep while a payment is in flight. */
   isProcessing?: boolean;
+  flipped: boolean;
+  onFlip: () => void;
 }
 
-/** Maximum tilt in degrees – enough to feel physical, not enough to distort. */
-const TILT = 8;
-
 /**
- * Live, purely visual preview of the card being entered.
- * Hidden from assistive technology – the labelled inputs are the source of truth.
- *
- * The card tilts toward the pointer with a spring and carries a specular
- * glare that follows it, like a real laminated card under a light.
+ * Live 3D card preview: flips to the CVV side while the CVV field is
+ * focused (or via the flip button) and mirrors number / holder / expiry.
+ * Purely visual – hidden from assistive technology.
  */
-export function CardPreview({ values, cardType, isProcessing = false }: CardPreviewProps) {
-  const reduceMotion = useReducedMotion();
-
-  const rotateXRaw = useMotionValue(0);
-  const rotateYRaw = useMotionValue(0);
-  const glareXRaw = useMotionValue(50);
-  const glareYRaw = useMotionValue(50);
-
-  const rotateX = useSpring(rotateXRaw, springs.gentle);
-  const rotateY = useSpring(rotateYRaw, springs.gentle);
-  const glareX = useSpring(glareXRaw, springs.snappy);
-  const glareY = useSpring(glareYRaw, springs.snappy);
-
-  const glare = useMotionTemplate`radial-gradient(340px circle at ${glareX}% ${glareY}%, rgb(255 255 255 / 0.55), transparent 62%)`;
-
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (reduceMotion) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
-
-    rotateYRaw.set((px - 0.5) * TILT * 2);
-    rotateXRaw.set((0.5 - py) * TILT * 2);
-    glareXRaw.set(px * 100);
-    glareYRaw.set(py * 100);
-  };
-
-  const handlePointerLeave = () => {
-    rotateYRaw.set(0);
-    rotateXRaw.set(0);
-    glareXRaw.set(50);
-    glareYRaw.set(50);
-  };
-
+export function CardPreview({
+  values,
+  cardType,
+  isProcessing = false,
+  flipped,
+  onFlip,
+}: CardPreviewProps) {
   const name = values.cardholderName.trim();
+  const network = cardType === 'unknown' ? 'DIYAA' : getCardConfig(cardType).label.toUpperCase();
 
   return (
-    <motion.div
-      className="card-preview-frame"
-      initial={{ opacity: 0, y: 18, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ ...springs.gentle, delay: 0.05 }}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-    >
-      <motion.div
-        className="card-preview"
-        data-card={cardType}
-        style={{ rotateX, rotateY, transformPerspective: 1000 }}
-        aria-hidden="true"
-      >
-        <motion.span className="card-preview__glare" style={{ background: glare }} />
-        <span className="card-preview__holo" />
-        {isProcessing && <span className="card-preview__scan" />}
+    <div className="card-preview-frame">
+      <svg width="0" height="0" className="card-defs" aria-hidden="true">
+        <defs>
+          <clipPath id="cc-front-clip" clipPathUnits="objectBoundingBox">
+            <path d={CARD_FRONT_CLIP} />
+          </clipPath>
+          <clipPath id="cc-back-clip" clipPathUnits="objectBoundingBox">
+            <path d={CARD_BACK_CLIP} />
+          </clipPath>
+          <linearGradient id="cc-border-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
+            <stop offset="15%" stopColor="#f3d790" stopOpacity="0.6" />
+            <stop offset="42%" stopColor="#ffffff" stopOpacity="0.3" />
+            <stop offset="70%" stopColor="#e5b850" stopOpacity="0.5" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.55" />
+          </linearGradient>
+        </defs>
+      </svg>
 
-        <div className="card-preview__top">
-          <span className="card-preview__chip" />
-          <svg
-            className="card-preview__contactless"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          >
-            <path d="M7.5 8.5a7 7 0 0 1 0 7" />
-            <path d="M11 6.5a10 10 0 0 1 0 11" />
-            <path d="M14.5 4.5a13 13 0 0 1 0 15" />
-          </svg>
+      <div className="card-scene" aria-hidden="true">
+        <motion.div
+          className="card-3d"
+          data-processing={isProcessing || undefined}
+          animate={{ rotateY: flipped ? 180 : 0 }}
+          transition={springs.gentle}
+        >
+          {/* Front */}
+          <div className="card-face card-face--front">
+            <svg className="card-face__border" viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true">
+              <path
+                d={CARD_FRONT_BORDER}
+                fill="none"
+                stroke="url(#cc-border-gradient)"
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            <div className="card-face__texture" />
+            {isProcessing && <span className="card-face__scan" />}
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={cardType}
-              className="card-preview__network"
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 5 }}
-              transition={{ duration: 0.16 }}
-            >
-              {cardType === 'unknown' ? 'Paylane' : getCardConfig(cardType).label}
-            </motion.span>
-          </AnimatePresence>
-        </div>
+            <div className="card-face__content">
+              <div className="card-face__top">
+                <span className="card-emv-chip">
+                  <span className="card-emv-chip__line" />
+                </span>
+                <Wifi size={19} className="card-nfc" />
+                <span className="card-network">{network}</span>
+              </div>
 
-        <p className="card-preview__number">{maskedCardNumber(values.cardNumber, cardType)}</p>
+              <p className="card-number">{maskedCardNumber(values.cardNumber, cardType)}</p>
 
-        <div className="card-preview__bottom">
-          <div className="card-preview__item">
-            <span className="card-preview__label">Card holder</span>
-            <span className="card-preview__value">{name ? name.toUpperCase() : 'YOUR NAME'}</span>
+              <div className="card-face__bottom">
+                <div className="card-meta">
+                  <span className="card-meta__label">Cardholder name</span>
+                  <span className="card-meta__value">{name ? name.toUpperCase() : 'YOUR NAME'}</span>
+                </div>
+                <div className="card-meta card-meta--right">
+                  <span className="card-meta__label">Expires</span>
+                  <span className="card-meta__value card-meta__value--mono">
+                    {values.expiry || 'MM/YY'}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="card-preview__item card-preview__item--right">
-            <span className="card-preview__label">Expires</span>
-            <span className="card-preview__value">{values.expiry || 'MM/YY'}</span>
+
+          {/* Back */}
+          <div className="card-face card-face--back">
+            <svg className="card-face__border" viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true">
+              <path
+                d={CARD_BACK_BORDER}
+                fill="none"
+                stroke="url(#cc-border-gradient)"
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            <div className="card-face__texture" />
+            <div className="card-face__content card-face__content--back">
+              <div className="card-back__stripe" />
+              <div className="card-back__row">
+                <span className="card-back__hint">Authorised signature – not valid unless signed</span>
+                <span className="card-back__cvv" aria-hidden="true">
+                  {values.cvv || '•••'}
+                </span>
+              </div>
+              <p className="card-back__note">
+                Simulated card · no real account is linked. Card details are never stored.
+              </p>
+              <span className="card-back__brand">diyaa</span>
+            </div>
           </div>
-        </div>
-      </motion.div>
-    </motion.div>
+        </motion.div>
+      </div>
+
+      <button type="button" className="flip-btn" onClick={onFlip} aria-pressed={flipped}>
+        <RotateCw size={12} />
+        <span>{flipped ? 'Show front' : 'Flip to CVV'}</span>
+      </button>
+
+      <div className="trust-badges">
+        <span className="trust-badge">
+          <ShieldCheck size={13} />
+          Card details never stored
+        </span>
+        <span className="trust-badge">
+          <Zap size={13} />
+          Simulated gateway
+        </span>
+      </div>
+    </div>
   );
 }

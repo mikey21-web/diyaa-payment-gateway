@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { ArrowRight, CalendarDays, LockKeyhole, UserRound } from 'lucide-react';
 import type { PaymentFormApi } from '../hooks/usePaymentForm';
 import type { Currency } from '../types';
 import { CURRENCIES, formatMoney, parseAmount } from '../utils/amount';
@@ -10,13 +11,21 @@ import { FormField } from './FormField';
 interface PaymentFormProps {
   form: PaymentFormApi;
   autoFocusFirstField?: boolean;
+  /** The CVV field doubles as the card-flip trigger. */
+  onCvvFocus?: () => void;
+  onCvvBlur?: () => void;
 }
 
 /**
  * Presentational payment form. All values/validation come from
  * usePaymentForm, so this component stays free of business logic.
  */
-export function PaymentForm({ form, autoFocusFirstField = false }: PaymentFormProps) {
+export function PaymentForm({
+  form,
+  autoFocusFirstField = false,
+  onCvvFocus,
+  onCvvBlur,
+}: PaymentFormProps) {
   const { values, visibleErrors, cardType } = form;
   const currency = CURRENCIES[values.currency];
 
@@ -64,6 +73,7 @@ export function PaymentForm({ form, autoFocusFirstField = false }: PaymentFormPr
             placeholder="As printed on your card"
             autoComplete="cc-name"
             autoFocus={autoFocusFirstField}
+            icon={<UserRound size={15} />}
           />
         </motion.div>
 
@@ -88,6 +98,7 @@ export function PaymentForm({ form, autoFocusFirstField = false }: PaymentFormPr
             placeholder="MM/YY"
             inputMode="numeric"
             autoComplete="cc-exp"
+            icon={<CalendarDays size={15} />}
           />
 
           <FormField
@@ -96,11 +107,16 @@ export function PaymentForm({ form, autoFocusFirstField = false }: PaymentFormPr
             hint={cardType === 'amex' ? '4 digits' : '3 digits'}
             value={values.cvv}
             onChange={(value) => form.setFieldValue('cvv', value)}
-            onBlur={() => form.blurField('cvv')}
+            onBlur={() => {
+              form.blurField('cvv');
+              onCvvBlur?.();
+            }}
+            onFocus={onCvvFocus}
             error={visibleErrors.cvv}
             placeholder={cardType === 'amex' ? '1234' : '123'}
             inputMode="numeric"
             autoComplete="cc-csc"
+            icon={<LockKeyhole size={15} />}
           />
         </motion.div>
 
@@ -153,18 +169,7 @@ export function PaymentForm({ form, autoFocusFirstField = false }: PaymentFormPr
               ? `Pay ${formatMoney(parseAmount(values.amount), values.currency)}`
               : 'Pay securely'}
           </span>
-          <svg
-            className="pay-btn__arrow"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
+          <ArrowRight size={16} className="pay-btn__arrow" aria-hidden="true" />
         </motion.button>
       </motion.div>
 
