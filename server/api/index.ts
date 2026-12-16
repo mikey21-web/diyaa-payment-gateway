@@ -5,8 +5,8 @@
  * as a single function (see ../vercel.json). Local development still uses
  * src/index.ts.
  */
-import { createApp } from '../src/app';
-import { loadConfig } from '../src/config';
+import { createApp } from '../src/app.js';
+import { loadConfig } from '../src/config.js';
 
 const app = createApp({ config: loadConfig() });
 
