@@ -1,4 +1,5 @@
 import type { GatewayOutcome, PaymentPayload } from '../types';
+import { GatewayTimeoutError } from './gatewayErrors';
 
 /**
  * Mock payment gateway.
@@ -26,14 +27,6 @@ export const FAILURE_REASONS = [
   'Card is blocked for online payments',
 ] as const;
 
-/** Thrown by the mock gateway when its own (delayed) response times out. */
-export class GatewayTimeoutError extends Error {
-  constructor(message = 'The payment gateway did not respond in time') {
-    super(message);
-    this.name = 'GatewayTimeoutError';
-  }
-}
-
 type SimulatedOutcome = 'success' | 'failed' | 'timeout';
 
 function pickOutcome(): SimulatedOutcome {
@@ -46,16 +39,6 @@ function pickOutcome(): SimulatedOutcome {
 function pickFailureReason(): string {
   const index = Math.floor(Math.random() * FAILURE_REASONS.length);
   return FAILURE_REASONS[index];
-}
-
-/** Environment-safe AbortError check (browser, jsdom and node). */
-export function isAbortError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    (error as { name?: unknown }).name === 'AbortError'
-  );
 }
 
 function abortReason(signal?: AbortSignal): unknown {

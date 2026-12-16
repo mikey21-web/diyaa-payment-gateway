@@ -134,7 +134,7 @@ export const usePaymentStore = create<PaymentFlowState>()(
       clearHistory: () => set({ history: [] }),
     }),
     {
-      name: 'paylane.payment-history',
+      name: 'diyaa.payment-history',
       version: 1,
       // Only the history is persisted. Card details and the in-flight
       // payment never touch localStorage.

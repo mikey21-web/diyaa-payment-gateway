@@ -3,9 +3,9 @@ import type { PaymentPayload } from '../types';
 import {
   GATEWAY_LATENCY_MS,
   GATEWAY_TIMEOUT_LATENCY_MS,
-  GatewayTimeoutError,
   processPayment,
 } from './mockGateway';
+import { GatewayTimeoutError } from './gatewayErrors';
 
 const PAYLOAD: PaymentPayload = {
   transactionId: 'tx-1',

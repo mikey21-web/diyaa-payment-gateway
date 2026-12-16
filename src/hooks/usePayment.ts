@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { MAX_ATTEMPTS, usePaymentStore } from '../store/paymentStore';
-import { isAbortError, processPayment } from '../services/mockGateway';
+import { isTimeoutError, userMessageFor } from '../services/gatewayErrors';
+import { processPayment } from '../services/paymentGateway';
 import type { PaymentFormValues, PaymentPayload, PaymentSettlement } from '../types';
 import { parseAmount } from '../utils/amount';
 import { detectCardType, lastFour } from '../utils/card';
@@ -60,9 +61,10 @@ export function usePayment(): UsePaymentApi {
 
       usePaymentStore.getState().settlePayment(settlement);
     } catch (error) {
-      // AbortError means *our* 6s deadline fired; anything else is a
-      // transport-level failure. Both get friendly, distinct messages.
-      const settlement: PaymentSettlement = isAbortError(error)
+      // A timeout (our 6s abort or a 504) is an unknown result, not a
+      // decline; anything else is a request-level failure. Both get
+      // friendly, distinct messages – never raw errors.
+      const settlement: PaymentSettlement = isTimeoutError(error)
         ? {
             ...settlementBase,
             status: 'timeout',
@@ -73,7 +75,7 @@ export function usePayment(): UsePaymentApi {
             ...settlementBase,
             status: 'failed',
             failureKind: 'network',
-            failureReason: NETWORK_REASON,
+            failureReason: userMessageFor(error, NETWORK_REASON),
           };
 
       usePaymentStore.getState().settlePayment(settlement);
