@@ -48,7 +48,7 @@ export function createApp({ config, runtime = defaultRuntime }: CreateAppOptions
   app.use(express.json({ limit: '16kb' }));
 
   app.get('/', (_req, res) => {
-    res.json({ service: 'paylane-api', health: '/api/health' });
+    res.json({ service: 'diyaa-api', health: '/api/health' });
   });
 
   app.use('/api', createHealthRouter());

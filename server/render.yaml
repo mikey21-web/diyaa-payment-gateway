@@ -1,14 +1,14 @@
-# Render blueprint for the Paylane API.
+# Render blueprint for the diyaa API.
 # Create a new Blueprint from this file (service root: server/).
 services:
   - type: web
-    name: paylane-api
+    name: diyaa-api
     runtime: docker
     plan: free
     healthCheckPath: /api/health
     envVars:
       - key: CLIENT_ORIGIN
-        sync: false # set to the deployed frontend origin, e.g. https://paylane.vercel.app
+        sync: false # set to the deployed frontend origin, e.g. https://diyaa.vercel.app
       - key: TRUST_PROXY
         value: "true"
       - key: GATEWAY_NORMAL_DELAY_MS

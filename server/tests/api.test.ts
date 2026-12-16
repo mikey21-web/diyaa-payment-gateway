@@ -8,7 +8,7 @@ describe('GET /api/health', () => {
     const res = await request(app).get('/api/health');
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ status: 'ok', service: 'paylane-api' });
+    expect(res.body).toMatchObject({ status: 'ok', service: 'diyaa-api' });
   });
 });
 

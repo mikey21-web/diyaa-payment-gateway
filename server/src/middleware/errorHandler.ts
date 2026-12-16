@@ -40,7 +40,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
 
-  console.error('[paylane-api] unexpected error', error);
+  console.error('[diyaa-api] unexpected error', error);
   res.status(500).json({
     status: 'error',
     code: 'INTERNAL_ERROR',

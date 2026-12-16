@@ -6,7 +6,7 @@ export function createHealthRouter(): Router {
   router.get('/health', (_req, res) => {
     res.json({
       status: 'ok',
-      service: 'paylane-api',
+      service: 'diyaa-api',
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     });
