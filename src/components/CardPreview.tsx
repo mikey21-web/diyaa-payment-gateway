@@ -1,5 +1,5 @@
 import { RotateCw, ShieldCheck, Wifi, Zap } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { CardType, PaymentFormValues } from '../types';
 import { getCardConfig, maskedCardNumber } from '../utils/card';
 import { springs } from '../utils/motion';
@@ -63,80 +63,115 @@ export function CardPreview({
         </defs>
       </svg>
 
-      <div className="card-scene" aria-hidden="true">
-        <motion.div
-          className="card-3d"
-          data-processing={isProcessing || undefined}
-          animate={{ rotateY: flipped ? 180 : 0 }}
-          transition={springs.gentle}
-        >
-          {/* Front */}
-          <div className="card-face card-face--front">
-            <svg className="card-face__border" viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true">
-              <path
-                d={CARD_FRONT_BORDER}
-                fill="none"
-                stroke="url(#cc-border-gradient)"
-                strokeWidth="1.5"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-            <div className="card-face__texture" />
-            {isProcessing && <span className="card-face__scan" />}
+      <div className="card-stack">
+        <span className="card-stack__layer card-stack__layer--far" aria-hidden="true" />
+        <span className="card-stack__layer card-stack__layer--near" aria-hidden="true" />
 
-            <div className="card-face__content">
-              <div className="card-face__top">
-                <span className="card-emv-chip">
-                  <span className="card-emv-chip__line" />
-                </span>
-                <Wifi size={19} className="card-nfc" />
-                <span className="card-network">{network}</span>
-              </div>
+        <div className="card-scene" aria-hidden="true">
+          <motion.div
+            className="card-3d"
+            data-flipped={flipped}
+            data-processing={isProcessing || undefined}
+            animate={{ rotateY: flipped ? 180 : 0 }}
+            transition={springs.gentle}
+          >
+            {/* Front */}
+            <div className="card-face card-face--front">
+              <div className="card-face__bg" />
+              <div className="card-face__texture" />
+              <div className="card-face__holo" />
+              {isProcessing && <span className="card-face__scan" />}
+              <svg
+                className="card-face__border"
+                viewBox="0 0 360 220"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d={CARD_FRONT_BORDER}
+                  fill="none"
+                  stroke="url(#cc-border-gradient)"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
 
-              <p className="card-number">{maskedCardNumber(values.cardNumber, cardType)}</p>
-
-              <div className="card-face__bottom">
-                <div className="card-meta">
-                  <span className="card-meta__label">Cardholder name</span>
-                  <span className="card-meta__value">{name ? name.toUpperCase() : 'YOUR NAME'}</span>
-                </div>
-                <div className="card-meta card-meta--right">
-                  <span className="card-meta__label">Expires</span>
-                  <span className="card-meta__value card-meta__value--mono">
-                    {values.expiry || 'MM/YY'}
+              <div className="card-face__content">
+                <div className="card-face__top">
+                  <span className="card-emv-chip">
+                    <span className="card-emv-chip__line" />
                   </span>
+                  <Wifi size={19} className="card-nfc" />
+                  <span className="card-platinum">Platinum</span>
+                </div>
+
+                <p className="card-number">{maskedCardNumber(values.cardNumber, cardType)}</p>
+
+                <div className="card-face__bottom">
+                  <div className="card-meta">
+                    <span className="card-meta__label">Cardholder name</span>
+                    <span className="card-meta__value">
+                      {name ? name.toUpperCase() : 'YOUR NAME'}
+                    </span>
+                  </div>
+                  <div className="card-meta">
+                    <span className="card-meta__label">Expires</span>
+                    <span className="card-meta__value card-meta__value--mono">
+                      {values.expiry || 'MM/YY'}
+                    </span>
+                  </div>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={cardType}
+                      className="card-network"
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      transition={{ duration: 0.16 }}
+                    >
+                      {network}
+                    </motion.span>
+                  </AnimatePresence>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Back */}
-          <div className="card-face card-face--back">
-            <svg className="card-face__border" viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true">
-              <path
-                d={CARD_BACK_BORDER}
-                fill="none"
-                stroke="url(#cc-border-gradient)"
-                strokeWidth="1.5"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-            <div className="card-face__texture" />
-            <div className="card-face__content card-face__content--back">
-              <div className="card-back__stripe" />
-              <div className="card-back__row">
-                <span className="card-back__hint">Authorised signature – not valid unless signed</span>
-                <span className="card-back__cvv" aria-hidden="true">
-                  {values.cvv || '•••'}
-                </span>
+            {/* Back */}
+            <div className="card-face card-face--back">
+              <div className="card-face__bg" />
+              <div className="card-face__texture" />
+              <div className="card-face__holo" />
+              <svg
+                className="card-face__border"
+                viewBox="0 0 360 220"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d={CARD_BACK_BORDER}
+                  fill="none"
+                  stroke="url(#cc-border-gradient)"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+
+              <div className="card-face__content card-face__content--back">
+                <div className="card-back__stripe" />
+                <div className="card-back__row">
+                  <span className="card-back__hint">
+                    Authorised signature – not valid unless signed
+                  </span>
+                  <span className="card-back__cvv">{values.cvv || '•••'}</span>
+                </div>
+                <p className="card-back__note">
+                  Simulated card · no real account is linked. Card details are never stored.
+                </p>
+                <span className="card-back__brand">diyaa</span>
               </div>
-              <p className="card-back__note">
-                Simulated card · no real account is linked. Card details are never stored.
-              </p>
-              <span className="card-back__brand">diyaa</span>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </div>
       </div>
 
       <button type="button" className="flip-btn" onClick={onFlip} aria-pressed={flipped}>

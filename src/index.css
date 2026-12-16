@@ -12,7 +12,6 @@
   /* One dark world: black glass with platinum and gold. */
   --bg: #08080a;
   --surface: rgb(16 16 24 / 0.42);
-  --surface-strong: rgb(255 255 255 / 0.08);
   --glass-border: rgb(255 255 255 / 0.12);
   --control-border: rgb(255 255 255 / 0.22);
 
@@ -39,12 +38,18 @@
 }
 
 /* =========================================================
-   Base
+   Base – one fixed screen, no page scrollbar
    ========================================================= */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
 }
 
 html {
@@ -53,7 +58,7 @@ html {
 
 body {
   margin: 0;
-  min-height: 100vh;
+  overflow: hidden;
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
@@ -109,9 +114,15 @@ video {
   color: var(--gold-ink);
 }
 
+/* No scrollbars anywhere – scrolling stays available where it is needed. */
 * {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .mono {
@@ -184,15 +195,18 @@ video {
   position: relative;
   z-index: 1;
   width: min(1180px, 100%);
-  min-height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   margin: 0 auto;
-  padding: clamp(20px, 3.5vw, 36px) clamp(16px, 3.5vw, 36px) 28px;
+  padding: clamp(14px, 2.6vw, 30px) clamp(16px, 3.5vw, 36px) clamp(12px, 2vw, 22px);
   display: flex;
   flex-direction: column;
-  gap: clamp(20px, 3vw, 30px);
+  gap: clamp(12px, 2vw, 22px);
+  overflow: hidden;
 }
 
 .site-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -219,17 +233,6 @@ video {
   border-radius: 50%;
   background: var(--emerald);
   box-shadow: 0 0 0 3px rgb(16 185 129 / 0.16);
-}
-
-.site-header__badge {
-  font-size: 11.5px;
-  color: var(--text-2);
-  border: 1px solid var(--glass-border);
-  background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  padding: 6px 11px;
-  border-radius: 999px;
 }
 
 .brand {
@@ -269,47 +272,63 @@ video {
 }
 
 .site-footer {
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid rgb(255 255 255 / 0.08);
+  flex: none;
+  padding-top: 10px;
+  border-top: 1px solid rgb(255 255 255 / 0.07);
   display: flex;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 /* =========================================================
-   Checkout layout
+   Checkout layout – fills exactly one screen
    ========================================================= */
 .checkout {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  gap: 24px;
+  gap: 22px;
   grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'stage preview'
     'stage history';
-  align-items: start;
+  align-items: stretch;
 }
 
 .checkout__preview {
   grid-area: preview;
+  min-height: 0;
 }
 
 .checkout__stage-wrap {
   grid-area: stage;
   position: relative;
+  min-height: 0;
+  display: flex;
 }
 
 .checkout__history {
   grid-area: history;
+  min-height: 0;
+  display: flex;
 }
 
+.mobile-switch {
+  display: none;
+}
+
+/* =========================================================
+   Glass panels
+   ========================================================= */
 .checkout__stage {
   position: relative;
-  padding: clamp(20px, 2.6vw, 30px);
-  min-height: 560px;
+  flex: 1;
+  min-height: 0;
+  padding: clamp(18px, 2.4vw, 28px);
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-xl);
@@ -354,6 +373,8 @@ video {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* =========================================================
@@ -368,20 +389,20 @@ video {
 
 .corner-chip {
   position: absolute;
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   filter: drop-shadow(0 16px 30px rgb(0 0 0 / 0.8));
 }
 
 .corner-chip--tl {
-  top: -14px;
-  left: -14px;
+  top: -12px;
+  left: -12px;
   animation: chip-float-tl 6s ease-in-out infinite alternate;
 }
 
 .corner-chip--br {
-  bottom: -14px;
-  right: -14px;
+  bottom: -12px;
+  right: -12px;
   animation: chip-float-br 6s ease-in-out infinite alternate;
 }
 
@@ -419,7 +440,7 @@ video {
 }
 
 /* =========================================================
-   Holographic platinum card
+   Card preview – navy platinum card with stacked layers
    ========================================================= */
 .card-preview-frame {
   position: relative;
@@ -430,14 +451,40 @@ video {
 .card-preview-frame::before {
   content: '';
   position: absolute;
-  inset: 10% 4% 22%;
-  background: radial-gradient(closest-side, rgb(255 214 0 / 0.16), transparent 72%);
-  filter: blur(32px);
+  inset: 6% 2% 24%;
+  background: radial-gradient(
+    closest-side,
+    rgb(99 102 241 / 0.24),
+    rgb(255 214 0 / 0.1) 58%,
+    transparent 78%
+  );
+  filter: blur(36px);
   pointer-events: none;
 }
 
 .card-defs {
   position: absolute;
+}
+
+.card-stack {
+  position: relative;
+}
+
+.card-stack__layer {
+  position: absolute;
+  inset: 0;
+  clip-path: url(#cc-front-clip);
+  background: linear-gradient(140deg, #1a2138, #080b16 70%);
+}
+
+.card-stack__layer--near {
+  transform: translate(6px, 12px) scale(0.99);
+  opacity: 0.8;
+}
+
+.card-stack__layer--far {
+  transform: translate(12px, 24px) scale(0.98);
+  opacity: 0.45;
 }
 
 .card-scene {
@@ -451,19 +498,38 @@ video {
   width: 100%;
   aspect-ratio: 360 / 220;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .card-face {
   position: absolute;
   inset: 0;
-  --card-pad: clamp(18px, 2.6vw, 24px);
+  --card-pad: clamp(16px, 2.4vw, 24px);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  color: #15161c;
+  color: #f3f5fb;
+  /* Opacity fallback: even where backface-visibility misbehaves
+     (some mobile browsers), the correct face is shown after the
+     halfway point of the flip. */
+  transition: opacity 0s 0.22s;
+}
+
+.card-face--front {
+  opacity: 1;
 }
 
 .card-face--back {
+  opacity: 0;
   transform: rotateY(180deg);
+}
+
+.card-3d[data-flipped='true'] .card-face--front {
+  opacity: 0;
+}
+
+.card-3d[data-flipped='true'] .card-face--back {
+  opacity: 1;
 }
 
 .card-face__bg {
@@ -474,23 +540,28 @@ video {
 .card-face--front .card-face__bg {
   clip-path: url(#cc-front-clip);
   background:
-    radial-gradient(120% 140% at 85% -20%, rgb(255 255 255 / 0.75), transparent 55%),
-    radial-gradient(90% 120% at 10% 120%, rgb(16 185 129 / 0.16), transparent 60%),
-    linear-gradient(140deg, #eceef3 0%, #ccd0d9 40%, #aeb4c1 70%, #e4e6ec 100%);
+    radial-gradient(120% 150% at 88% -15%, rgb(255 255 255 / 0.14), transparent 52%),
+    radial-gradient(90% 130% at 4% 115%, rgb(99 102 241 / 0.35), transparent 58%),
+    radial-gradient(80% 120% at 92% 108%, rgb(255 214 0 / 0.14), transparent 55%),
+    linear-gradient(140deg, #1b2440 0%, #0d1327 46%, #06090f 100%);
 }
 
 .card-face--back .card-face__bg {
   clip-path: url(#cc-back-clip);
   background:
-    radial-gradient(110% 130% at 15% -10%, rgb(255 255 255 / 0.7), transparent 55%),
-    linear-gradient(140deg, #d9dce3 0%, #b8bdc8 55%, #d3d6dd 100%);
+    radial-gradient(110% 130% at 88% -10%, rgb(255 255 255 / 0.1), transparent 55%),
+    radial-gradient(90% 120% at 6% 110%, rgb(99 102 241 / 0.28), transparent 58%),
+    linear-gradient(140deg, #161d33 0%, #0a0f1e 55%, #070a12 100%);
 }
 
 .card-face__texture {
   position: absolute;
   inset: 0;
-  opacity: 0.5;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.55;
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.4px),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 16px 16px, auto;
   mix-blend-mode: overlay;
   pointer-events: none;
 }
@@ -500,6 +571,30 @@ video {
 }
 
 .card-face--back .card-face__texture {
+  clip-path: url(#cc-back-clip);
+}
+
+.card-face__holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgb(94 234 212 / 0.1) 38%,
+    rgb(255 214 0 / 0.14) 47%,
+    rgb(255 255 255 / 0.1) 54%,
+    transparent 68%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+
+.card-face--front .card-face__holo {
+  clip-path: url(#cc-front-clip);
+}
+
+.card-face--back .card-face__holo {
   clip-path: url(#cc-back-clip);
 }
 
@@ -527,9 +622,9 @@ video {
   right: 0;
   top: 0;
   height: 40%;
-  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  background: linear-gradient(180deg, transparent, rgb(255 214 0 / 0.2), transparent);
   mix-blend-mode: screen;
-  opacity: 0.6;
+  opacity: 0.8;
   animation: card-scan 1.8s ease-in-out infinite;
 }
 
@@ -545,56 +640,67 @@ video {
 .card-face__top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .card-emv-chip {
-  width: 44px;
-  height: 31px;
+  width: 46px;
+  height: 32px;
   border-radius: 7px;
   position: relative;
-  background: linear-gradient(140deg, #f0e3b4, #c9b26a 45%, #f4ead0);
+  background: linear-gradient(140deg, #f8e9ae, #d4b45e 45%, #f7ecc0);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.65),
-    0 1px 2px rgb(0 0 0 / 0.25);
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 2px 6px rgb(0 0 0 / 0.35);
+  flex-shrink: 0;
 }
 
 .card-emv-chip__line {
   position: absolute;
-  inset: 7px 9px;
-  border: 1px solid rgb(90 70 20 / 0.5);
+  inset: 6px 8px;
+  border: 1px solid rgb(120 90 20 / 0.55);
   border-radius: 3px;
 }
 
-.card-nfc {
-  color: rgb(21 22 28 / 0.55);
+.card-emv-chip__line::before {
+  content: '';
+  position: absolute;
+  inset: 0 45%;
+  border-left: 1px solid rgb(120 90 20 / 0.45);
+  border-right: 1px solid rgb(120 90 20 / 0.45);
 }
 
-.card-network {
+.card-nfc {
+  color: rgb(255 255 255 / 0.6);
+}
+
+.card-platinum {
   margin-left: auto;
   font-family: var(--font-display);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  color: rgb(21 22 28 / 0.68);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 0 0 14px rgb(255 214 0 / 0.35);
 }
 
 .card-number {
   font-family: var(--font-mono);
-  font-size: clamp(14px, 2.1vw, 19px);
-  letter-spacing: 0.02em;
+  font-size: clamp(14px, 2vw, 19px);
+  letter-spacing: 0.04em;
+  color: #f2f4fa;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin: 10px 0;
-  color: #14151b;
+  margin: 8px 0;
 }
 
 .card-face__bottom {
   display: flex;
-  justify-content: space-between;
   align-items: flex-end;
-  gap: 18px;
+  gap: 22px;
 }
 
 .card-meta {
@@ -604,9 +710,8 @@ video {
   min-width: 0;
 }
 
-.card-meta--right {
-  text-align: right;
-  flex-shrink: 0;
+.card-meta:first-child {
+  flex: 1;
 }
 
 .card-meta__label {
@@ -614,13 +719,14 @@ video {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: rgb(21 22 28 / 0.55);
+  color: rgb(255 255 255 / 0.45);
 }
 
 .card-meta__value {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
+  color: #f4f5fa;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -630,17 +736,27 @@ video {
   font-family: var(--font-mono);
 }
 
+.card-network {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
 /* Back face */
 .card-face__content--back {
   justify-content: flex-start;
   gap: 12px;
-  padding-top: 0;
 }
 
 .card-back__stripe {
   height: 34px;
-  margin: 18px calc(var(--card-pad) * -1) 0;
-  background: linear-gradient(180deg, #101116, #1c1d24);
+  margin: 8px calc(var(--card-pad) * -1) 0;
+  background: linear-gradient(180deg, #05060b, #10131c);
 }
 
 .card-back__row {
@@ -654,14 +770,14 @@ video {
   flex: 1;
   font-size: 8.5px;
   line-height: 1.35;
-  color: rgb(21 22 28 / 0.55);
+  color: rgb(255 255 255 / 0.45);
 }
 
 .card-back__cvv {
   min-width: 58px;
   padding: 6px 10px;
   border-radius: 4px;
-  background: #ffffff;
+  background: #eceae2;
   color: #14151b;
   font-family: var(--font-mono);
   font-size: 12px;
@@ -672,7 +788,7 @@ video {
 .card-back__note {
   font-size: 8.5px;
   line-height: 1.5;
-  color: rgb(21 22 28 / 0.5);
+  color: rgb(255 255 255 / 0.4);
   max-width: 46ch;
 }
 
@@ -684,19 +800,20 @@ video {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-size: 11px;
-  color: rgb(21 22 28 / 0.6);
+  color: var(--gold);
 }
 
 .flip-btn {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 14px auto 0;
+  margin: 20px auto 0;
+  min-height: 34px;
   font-size: 11.5px;
   color: var(--text-2);
   background: rgb(255 255 255 / 0.05);
   border: 1px solid var(--glass-border);
-  padding: 6px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   cursor: pointer;
   transition:
@@ -716,7 +833,7 @@ video {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 16px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .trust-badge {
@@ -727,8 +844,12 @@ video {
   color: var(--text-3);
 }
 
-.trust-badge svg {
-  color: rgb(255 214 0 / 0.75);
+.trust-badge:first-child svg {
+  color: var(--emerald);
+}
+
+.trust-badge:last-child svg {
+  color: var(--gold);
 }
 
 /* =========================================================
@@ -737,7 +858,7 @@ video {
 .payment-form {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
   flex: 1;
 }
 
@@ -765,7 +886,7 @@ video {
 
 .stage-heading__text {
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: 13px;
   margin-top: 6px;
   max-width: 52ch;
 }
@@ -794,7 +915,7 @@ video {
 .payment-form__fields {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .field-row {
@@ -836,7 +957,7 @@ video {
 .field__control {
   display: flex;
   align-items: center;
-  min-height: 50px;
+  min-height: 48px;
   border-radius: var(--radius-md);
   border: 1px solid var(--control-border);
   background: linear-gradient(180deg, rgb(8 8 12 / 0.55), rgb(8 8 12 / 0.35));
@@ -870,13 +991,13 @@ video {
 .field__icon {
   display: grid;
   place-items: center;
-  padding-left: 14px;
+  padding-left: 13px;
   color: rgb(255 255 255 / 0.45);
   flex-shrink: 0;
 }
 
 .field__icon + input {
-  padding-left: 10px;
+  padding-left: 9px;
 }
 
 .field input {
@@ -884,7 +1005,7 @@ video {
   min-width: 0;
   border: 0;
   background: transparent;
-  padding: 13px 14px;
+  padding: 12px 13px;
   font-size: 16px;
   color: var(--text);
   outline: none;
@@ -895,7 +1016,7 @@ video {
 }
 
 .field__prefix {
-  padding-left: 14px;
+  padding-left: 13px;
   color: var(--text-3);
   font-family: var(--font-mono);
   font-weight: 700;
@@ -909,7 +1030,7 @@ video {
   width: 100%;
   border: 0;
   background: transparent;
-  padding: 13px 10px 13px 14px;
+  padding: 12px 10px 12px 13px;
   font-size: 16px;
   color: var(--text);
   outline: none;
@@ -929,7 +1050,7 @@ video {
 
 .payment-form__note {
   text-align: center;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-3);
 }
 
@@ -943,7 +1064,7 @@ video {
   gap: 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  padding: 14px 20px;
+  padding: 13px 20px;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -1097,7 +1218,7 @@ video {
 
 .status-panel__amount {
   font-family: var(--font-mono);
-  font-size: clamp(25px, 3.6vw, 33px);
+  font-size: clamp(23px, 3.4vw, 31px);
   font-weight: 700;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -1173,11 +1294,11 @@ video {
   gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 24px;
+  margin-top: 22px;
 }
 
 .status-panel__meta {
-  margin-top: 18px;
+  margin-top: 16px;
   font-size: 11.5px;
   color: var(--text-3);
 }
@@ -1257,8 +1378,12 @@ video {
    ========================================================= */
 .history {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 18px;
   border: 1px solid var(--glass-border);
   background: linear-gradient(150deg, rgb(22 22 30 / 0.55), rgb(10 10 14 / 0.62));
   backdrop-filter: blur(32px) saturate(170%);
@@ -1269,6 +1394,7 @@ video {
 }
 
 .history__header {
+  flex: none;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -1310,10 +1436,13 @@ video {
 }
 
 .history__empty {
-  margin-top: 14px;
+  flex: 1;
+  margin-top: 12px;
   padding: 22px 18px;
   border: 1px dashed rgb(255 255 255 / 0.16);
   border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
   text-align: center;
   font-size: 12.5px;
   color: var(--text-3);
@@ -1321,14 +1450,16 @@ video {
 }
 
 .history__list {
+  flex: 1;
+  min-height: 0;
   list-style: none;
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 470px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .history__item {
@@ -1546,52 +1677,141 @@ video {
    ========================================================= */
 @media (max-width: 980px) {
   .checkout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'preview'
-      'stage'
-      'history';
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mobile-switch {
+    order: 0;
+    display: flex;
+    flex: none;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: rgb(8 8 12 / 0.45);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .mobile-switch__btn {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      background 0.16s,
+      color 0.16s;
+  }
+
+  .mobile-switch__btn[aria-pressed='true'] {
+    background: rgb(255 214 0 / 0.16);
+    color: var(--gold);
+    box-shadow: inset 0 0 0 1px rgb(255 214 0 / 0.3);
   }
 
   .checkout__preview {
+    order: 1;
     width: 100%;
     max-width: 460px;
     margin: 0 auto;
   }
 
-  .card-preview-frame {
-    margin: 0 auto;
+  .checkout__stage-wrap {
+    order: 2;
+    flex: 1;
+    min-height: 0;
   }
 
-  .checkout__stage {
+  .checkout__history {
+    order: 3;
+    flex: 1;
     min-height: 0;
+  }
+
+  .checkout[data-mobile-view='history'] .checkout__preview,
+  .checkout[data-mobile-view='history'] .checkout__stage-wrap {
+    display: none;
+  }
+
+  .checkout[data-mobile-view='pay'] .checkout__history {
+    display: none;
+  }
+
+  .card-preview-frame {
+    margin: 0 auto;
   }
 }
 
 @media (max-width: 560px) {
   .page {
-    padding-bottom: 24px;
+    padding: 12px 14px 10px;
+    gap: 10px;
   }
 
   .site-header__status {
     display: none;
   }
 
-  .corner-chips {
-    display: none;
-  }
-
   .checkout {
-    gap: 16px;
+    gap: 10px;
   }
 
   .checkout__stage {
-    padding: 18px;
+    padding: 14px;
     border-radius: var(--radius-lg);
   }
 
+  .stage-heading h2 {
+    font-size: 22px;
+  }
+
+  .card-preview-frame {
+    max-width: 300px;
+  }
+
+  .trust-badges {
+    display: none;
+  }
+
+  .flip-btn {
+    margin-top: 24px;
+  }
+
+  .stage-heading__text {
+    display: none;
+  }
+
+  .payment-form {
+    gap: 12px;
+  }
+
+  .payment-form__fields {
+    gap: 10px;
+  }
+
+  .field {
+    gap: 5px;
+  }
+
+  .field__control {
+    min-height: 44px;
+  }
+
+  .field input,
+  .field select {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
   .field-row--amount {
-    grid-template-columns: minmax(0, 1fr) 108px;
+    grid-template-columns: minmax(0, 1fr) 104px;
   }
 
   .status-panel {
@@ -1607,12 +1827,20 @@ video {
     width: 100%;
   }
 
-  .history__list {
-    max-height: none;
+  .history {
+    padding: 14px;
   }
 
   .tx-details__grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-footer {
+    display: none;
+  }
+
+  .corner-chips {
+    display: none;
   }
 }
 

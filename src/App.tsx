@@ -11,12 +11,16 @@ import { usePaymentForm } from './hooks/usePaymentForm';
 import { usePaymentStore } from './store/paymentStore';
 import { stageTransition } from './utils/motion';
 
+type MobileView = 'pay' | 'history';
+
 export default function App() {
   const status = usePaymentStore((state) => state.status);
   const attempt = usePaymentStore((state) => state.attempt);
+  const historyCount = usePaymentStore((state) => state.history.length);
   const { submitPayment, retryPayment, startOver } = usePayment();
   const [focusForm, setFocusForm] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
+  const [mobileView, setMobileView] = useState<MobileView>('pay');
 
   const form = usePaymentForm({
     onSubmit: (values) => {
@@ -29,12 +33,14 @@ export default function App() {
     form.reset();
     setFocusForm(true);
     setCardFlipped(false);
+    setMobileView('pay');
     startOver();
   };
 
   const handleEditDetails = () => {
     setFocusForm(true);
     setCardFlipped(false);
+    setMobileView('pay');
     startOver();
   };
 
@@ -61,16 +67,32 @@ export default function App() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
           <BrandMark />
-          <div className="site-header__side">
-            <span className="site-header__status">
-              <span className="site-header__dot" aria-hidden="true" />
-              Gateway online
-            </span>
-            <span className="site-header__badge">Demo environment</span>
-          </div>
+          <span className="site-header__status">
+            <span className="site-header__dot" aria-hidden="true" />
+            Gateway online
+          </span>
         </motion.header>
 
-        <main className="checkout">
+        <main className="checkout" data-mobile-view={mobileView}>
+          <div className="mobile-switch" role="group" aria-label="Checkout sections">
+            <button
+              type="button"
+              className="mobile-switch__btn"
+              aria-pressed={mobileView === 'pay'}
+              onClick={() => setMobileView('pay')}
+            >
+              Pay
+            </button>
+            <button
+              type="button"
+              className="mobile-switch__btn"
+              aria-pressed={mobileView === 'history'}
+              onClick={() => setMobileView('history')}
+            >
+              History{historyCount > 0 ? ` (${historyCount})` : ''}
+            </button>
+          </div>
+
           <div className="checkout__preview">
             <CardPreview
               values={form.values}
@@ -112,7 +134,6 @@ export default function App() {
 
         <footer className="site-footer">
           <p>diyaa – a simulated payment gateway. No real money moves.</p>
-          <p>React · TypeScript · Zustand · Motion</p>
         </footer>
       </div>
     </MotionConfig>
