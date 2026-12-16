@@ -456,6 +456,7 @@ video {
 .card-face {
   position: absolute;
   inset: 0;
+  --card-pad: clamp(18px, 2.6vw, 24px);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   color: #15161c;
@@ -514,7 +515,7 @@ video {
   position: relative;
   z-index: 2;
   height: 100%;
-  padding: clamp(18px, 2.6vw, 24px);
+  padding: var(--card-pad);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -638,7 +639,7 @@ video {
 
 .card-back__stripe {
   height: 34px;
-  margin: 18px -24px 0;
+  margin: 18px calc(var(--card-pad) * -1) 0;
   background: linear-gradient(180deg, #101116, #1c1d24);
 }
 
@@ -1148,7 +1149,9 @@ video {
 
 .status-panel__facts {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 28px;
   margin: 18px 0 0;
   font-size: 12.5px;
 }

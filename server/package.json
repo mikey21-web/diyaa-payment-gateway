@@ -24,8 +24,14 @@
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   },
-  "private": "true",
+  "private": true,
   "engines": {
     "node": ">=20.19"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "zod": "^4.6.7"
   }
 }
