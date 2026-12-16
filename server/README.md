@@ -1,6 +1,8 @@
-# Paylane API
+# diyaa API
 
-The simulated payment-gateway backend for the Paylane checkout.
+The simulated payment-gateway backend for the diyaa checkout.
+
+**Live API:** https://diyaa-api.vercel.app/api/health
 
 It exposes one payment endpoint that behaves like a (very small) PSP:
 randomised outcomes with realistic timings, strict validation, idempotent
@@ -43,7 +45,7 @@ Health check: `curl http://localhost:4000/api/health`
 ```json
 {
   "status": "ok",
-  "service": "paylane-api",
+  "service": "diyaa-api",
   "uptimeSeconds": 12,
   "timestamp": "2026-12-16T19:57:18.000Z"
 }
@@ -164,11 +166,21 @@ attempt caps, validation, CORS, rate limiting, JSON errors and log masking.
 
 ## Deployment
 
-The included `Dockerfile` builds a production image:
+**Vercel (current deployment):** the API runs as a single serverless function
+via `api/index.ts` + `vercel.json` at https://diyaa-api.vercel.app.
 
 ```bash
-docker build -t paylane-api .
-docker run -p 4000:4000 -e CLIENT_ORIGIN=https://your-frontend.example paylane-api
+vercel deploy --prod   # from server/
+```
+
+Set `CLIENT_ORIGIN` to the frontend origin and `TRUST_PROXY=true` in the
+project's environment variables.
+
+The included `Dockerfile` builds a production image for any container host:
+
+```bash
+docker build -t diyaa-api .
+docker run -p 4000:4000 -e CLIENT_ORIGIN=https://your-frontend.example diyaa-api
 ```
 
 `render.yaml` is a Render blueprint (service root: `server/`). Set

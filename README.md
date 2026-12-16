@@ -1,19 +1,26 @@
-# Paylane – Payment Gateway Checkout
+# diyaa – Payment Gateway Checkout
 
 A payment-gateway checkout built for the React.js Intern assignment: a polished
-React + TypeScript frontend with a full payment lifecycle, plus an optional
-Node.js/Express backend that implements the same simulated gateway as a real API.
+React + TypeScript frontend with a full payment lifecycle, plus a Node.js/Express
+backend that implements the same simulated gateway as a real API.
 
 No third-party payment SDK is used – the gateway is simulated, in the browser
 and on the server.
 
-| Part     | Stack                                                | Location   |
-| -------- | ---------------------------------------------------- | ---------- |
-| Frontend | React 19, TypeScript, Zustand, Motion (CSS glass UI)  | `src/`     |
-| Backend  | Node.js, Express 5, TypeScript, Zod                   | `server/`  |
+**Live links**
 
-> **Links** – add the deployed frontend URL, the deployed API URL and the public
-> GitHub repository here before submitting.
+- **Checkout:** https://diyaa-checkout.vercel.app
+- **API:** https://diyaa-api.vercel.app/api/health
+- **Repository:** https://github.com/mikey21-web/diyaa-payment-gateway
+
+| Part     | Stack                                                     | Location  |
+| -------- | --------------------------------------------------------- | --------- |
+| Frontend | React 19, TypeScript, Zustand, Motion                      | `src/`    |
+| Backend  | Node.js, Express 5, TypeScript, Zod                        | `server/` |
+
+The glass visual language is adapted from the provided “glassy payment checkout”
+design (platinum card, chamfered glass panels, gold reflections), rebuilt in this
+project's own component architecture and rebranded as **diyaa**.
 
 ---
 
@@ -31,11 +38,12 @@ and on the server.
   CVV requires 4 digits for Amex, 3 otherwise.
 - Luhn checksum on the card number, plus a “Fill test card” shortcut for demos.
 
-**Live card preview**
+**Live 3D card preview**
 
-- The card mirrors the form (number, holder, expiry) with placeholder bullets.
-- It tilts toward the pointer with a spring and a specular glare that follows it,
-  and shows an authorising sweep while a payment is in flight.
+- Platinum glass card that mirrors the form (number, holder, expiry) with
+  placeholder bullets.
+- Flips to its CVV side when the CVV field is focused (or with the flip button),
+  with the chamfered geometry of the original design.
 
 **Payment lifecycle**
 
@@ -58,27 +66,25 @@ and on the server.
   card, cardholder, reason and the attempt log.
 - Only non-sensitive fields are stored – last four digits, never the PAN/CVV.
 
+**Frontend ↔ backend**
+
+- In production the checkout calls the deployed API (`VITE_API_BASE_URL`);
+  without it, the in-browser mock gateway is used. Both implementations share
+  the same contract and accept an `AbortSignal`, so timeout handling is identical.
+- The API adds server-side validation, rate limiting and true idempotency
+  records on top of the same 60 / 25 / 15 outcome simulation. Full docs:
+  [`server/README.md`](server/README.md).
+
 **Polish**
 
 - No double submissions: button disabled while processing *and* a guard in the
   payment hook.
 - Slow-network hint appears if the gateway takes more than 3 s.
-- Motion throughout (state transitions, card tilt, result icons drawing in,
+- Motion throughout (state transitions, card flip, result icons drawing in,
   history expansion), disabled for `prefers-reduced-motion`.
 - Responsive at 375 px and 1280 px; all inputs have visible labels, errors are
   linked with `aria-describedby` + `aria-invalid`, and focus moves to the result
   heading after every state transition.
-
-**Backend (optional, `server/`)**
-
-- `POST /api/pay` with the same 60 / 25 / 15 outcome split and 2 s / 8 s timings.
-- Server-side validation (Zod, Luhn, expiry, CVV), masked logs, no card storage.
-- Idempotent on `transactionId + attempt`: replayed attempts return the stored
-  answer (`Idempotent-Replay: true`), and changing card details mid-transaction
-  returns 409.
-- CORS allow-list, Helmet headers, rate limiting, structured errors, graceful
-  shutdown, Dockerfile and Render blueprint. Full docs in
-  [`server/README.md`](server/README.md).
 
 ---
 
@@ -91,11 +97,18 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
+To talk to a local API instead of the mock gateway:
+
+```bash
+# .env.local
+VITE_API_BASE_URL=http://localhost:4000
+```
+
 Other scripts:
 
 ```bash
 npm run build      # type-check + production build
-npm test           # Vitest suite (51 tests)
+npm test           # Vitest suite (101 tests)
 npm run lint       # oxlint
 npm run preview    # serve the production build
 ```
@@ -108,10 +121,7 @@ npm install
 npm run dev        # http://localhost:4000
 ```
 
-See [`server/.env.example`](server/.env.example) for configuration. The backend
-is an independent implementation of the gateway – the frontend ships with the
-in-browser simulation, and any frontend can consume the API using the contract
-in [`server/README.md`](server/README.md).
+See [`server/.env.example`](server/.env.example) for configuration.
 
 ### Test cards
 
@@ -130,15 +140,16 @@ Any future expiry and any 3-digit CVV (4 for Amex):
 ```
 payment-gateway/
 ├── src/
-│   ├── components/        # PaymentForm, CardInput, CardPreview, StatusScreen,
-│   │                      # TransactionHistory, TransactionDetails, FormField…
+│   ├── components/        # PaymentForm, CardInput, CardPreview, CornerChips,
+│   │                      # StatusScreen, TransactionHistory, TransactionDetails…
 │   ├── hooks/             # usePaymentForm (validation/formatting), usePayment (lifecycle)
-│   ├── services/          # mockGateway.ts – simulated PSP with AbortSignal support
+│   ├── services/          # mockGateway, httpGateway, paymentGateway (mode switch)
 │   ├── store/             # Zustand store (lifecycle + persisted history)
 │   ├── types/             # PaymentPayload, Transaction, PaymentStatus, CardType…
 │   ├── utils/             # card, expiry, amount, validation, ids, motion, formatting
 │   └── test/              # Vitest setup
 └── server/
+    ├── api/               # Vercel serverless entry
     ├── src/
     │   ├── routes/        # health, payments
     │   ├── services/      # gateway simulation (randomness + timings)
@@ -158,6 +169,9 @@ payment-gateway/
   and teams.
 - **TypeScript everywhere**, with explicit `PaymentPayload`, `Transaction`,
   `PaymentStatus`, `CardType` and `GatewayOutcome` types (no `any`).
+- **The provided frontend was a visual shell** (hardcoded amount, no validation,
+  no failure/retry/timeout, no history). Its glass design was integrated into
+  the working checkout rather than replacing the required functionality.
 - **Validation is derived, not stored** – the form always validates the current
   values; “touched” only decides when an error becomes visible.
 - **Card numbers are Luhn-checked** in addition to length checks, on both the
@@ -177,9 +191,21 @@ payment-gateway/
 
 ## Deployment
 
-- **Frontend:** Vercel or Netlify – build `npm run build`, output `dist`.
-- **Backend:** Render (blueprint in `server/render.yaml`) or any Docker host –
-  set `CLIENT_ORIGIN` to the deployed frontend origin and `TRUST_PROXY=true`.
+Both halves are deployed on Vercel (account `udaya-kirantumma-1286`):
 
-Both deployments and the public GitHub repository require the owner's accounts;
-the code is ready for them.
+| Project         | URL                                | Source |
+| --------------- | ---------------------------------- | ------ |
+| `diyaa-checkout`| https://diyaa-checkout.vercel.app   | `./`   |
+| `diyaa-api`     | https://diyaa-api.vercel.app        | `./server` |
+
+- Frontend: `vercel deploy --prod` from the repo root (env:
+  `VITE_API_BASE_URL=https://diyaa-api.vercel.app`).
+- Backend: `vercel deploy --prod` from `server/` (env: `CLIENT_ORIGIN`,
+  `TRUST_PROXY=true`). The serverless entry is `server/api/index.ts`.
+
+## Known limitations
+
+- History lives in the browser's localStorage – clearing site data clears it.
+- The API keeps idempotency records in memory per serverless instance
+  (documented in `server/README.md`); Redis would be the production answer.
+- This is a simulation: no card network, no 3-D Secure, no real charges.
